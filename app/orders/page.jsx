@@ -2,12 +2,13 @@
 
 import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
+import Image from "next/image"
 import Navbar from "@/components/navbar"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { useAuth } from "@/lib/authContext"
 import { apiRequest } from "@/lib/api"
-import { Loader2, Package } from "lucide-react"
+import { Loader2, Package, X } from "lucide-react"
 
 const statusColors = {
   pending: "bg-yellow-500/10 text-yellow-500 border-yellow-500/20",
@@ -25,12 +26,15 @@ export default function OrdersPage() {
   const [loading, setLoading] = useState(true)
   const [cartCount, setCartCount] = useState(0)
 
+  // For Modal
+  const [isModalOpen, setIsModalOpen] = useState(false)
+  const [modalImage, setModalImage] = useState("")
+
   useEffect(() => {
     if (!isAuthenticated) {
       router.push("/login")
       return
     }
-
     loadOrders()
     updateCartCount()
   }, [isAuthenticated])
@@ -51,9 +55,17 @@ export default function OrdersPage() {
     setCartCount(cart.length)
   }
 
-  if (!isAuthenticated) {
-    return null
+  const openModal = (img) => {
+    setModalImage(img)
+    setIsModalOpen(true)
   }
+
+  const closeModal = () => {
+    setIsModalOpen(false)
+    setModalImage("")
+  }
+
+  if (!isAuthenticated) return null
 
   return (
     <div className="min-h-screen bg-background">
@@ -89,13 +101,47 @@ export default function OrdersPage() {
                     <Badge className={statusColors[order.status]}>{order.status.toUpperCase()}</Badge>
                   </div>
 
-                  <div className="space-y-2 mb-4">
+                  {/* Order Items with Clickable Images */}
+                  <div className="space-y-4 mb-4">
                     {order.items.map((item, index) => (
-                      <div key={index} className="flex justify-between text-sm">
-                        <span>
-                          {item.product?.name || "Product"} x {item.quantity}
-                        </span>
-                        <span className="font-medium">${(item.price * item.quantity).toFixed(2)}</span>
+                      <div key={index} className="flex gap-4 items-center">
+                        {/* Product Images */}
+                        <div className="flex gap-2">
+                          {item.product?.images?.front && (
+                            <div
+                              onClick={() => openModal(item.product.images.front)}
+                              className="w-16 h-16 relative rounded-lg overflow-hidden border hover:scale-105 transition-transform cursor-pointer"
+                            >
+                              <Image
+                                src={item.product.images.front}
+                                alt={item.product.name + " front"}
+                                fill
+                                className="object-cover"
+                              />
+                            </div>
+                          )}
+                          {item.product?.images?.back && (
+                            <div
+                              onClick={() => openModal(item.product.images.back)}
+                              className="w-16 h-16 relative rounded-lg overflow-hidden border hover:scale-105 transition-transform cursor-pointer"
+                            >
+                              <Image
+                                src={item.product.images.back}
+                                alt={item.product.name + " back"}
+                                fill
+                                className="object-cover"
+                              />
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Product Details */}
+                        <div className="flex-1 flex justify-between items-center">
+                          <span>
+                            {item.product?.name || "Product"} x {item.quantity}
+                          </span>
+                          <span className="font-medium">${(item.price * item.quantity).toFixed(2)}</span>
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -110,6 +156,30 @@ export default function OrdersPage() {
           </div>
         )}
       </div>
+
+      {/* Modal Popup */}
+      {isModalOpen && (
+        <div
+          className="fixed inset-0 bg-black/70 flex items-center justify-center z-50"
+          onClick={closeModal}
+        >
+          <div className="relative max-w-3xl w-full mx-4">
+            <button
+              onClick={closeModal}
+              className="absolute top-2 right-2 text-white bg-black/50 rounded-full p-1 hover:bg-black/70 transition"
+            >
+              <X className="h-5 w-5" />
+            </button>
+            <Image
+              src={modalImage}
+              alt="Product Full View"
+              width={800}
+              height={800}
+              className="object-contain rounded-lg"
+            />
+          </div>
+        </div>
+      )}
     </div>
   )
 }

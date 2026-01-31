@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import Image from "next/image"
 import { apiRequest } from "@/lib/api"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
@@ -21,6 +22,10 @@ export default function AdminOrders({ onUpdate }) {
   const [orders, setOrders] = useState([])
   const [loading, setLoading] = useState(true)
   const [expandedOrder, setExpandedOrder] = useState(null)
+
+  // Modal state
+  const [isModalOpen, setIsModalOpen] = useState(false)
+  const [modalImage, setModalImage] = useState("")
 
   useEffect(() => {
     loadOrders()
@@ -44,13 +49,22 @@ export default function AdminOrders({ onUpdate }) {
         method: "PATCH",
         body: JSON.stringify({ status: newStatus }),
       })
-
       await loadOrders()
       if (onUpdate) onUpdate()
       alert("Order status updated successfully!")
     } catch (error) {
       alert(error.message || "Failed to update order status")
     }
+  }
+
+  const openModal = (img) => {
+    setModalImage(img)
+    setIsModalOpen(true)
+  }
+
+  const closeModal = () => {
+    setIsModalOpen(false)
+    setModalImage("")
   }
 
   if (loading) {
@@ -96,22 +110,55 @@ export default function AdminOrders({ onUpdate }) {
 
             {expandedOrder === order._id && (
               <CardContent className="space-y-4">
+                {/* Items with images */}
                 <div>
                   <h4 className="font-semibold mb-2">Items</h4>
                   <div className="space-y-2">
                     {order.items.map((item, index) => (
                       <div key={index} className="flex justify-between text-sm bg-muted p-3 rounded-lg">
-                        <div className="flex-1">
-                          <p className="font-medium">{item.product?.name || "Product"}</p>
-                          <p className="text-muted-foreground">Quantity: {item.quantity}</p>
-                          {item.customization && (
-                            <div className="text-xs text-muted-foreground mt-1">
-                              {item.customization.text && <p>Text: {item.customization.text}</p>}
-                              {item.customization.size && <p>Size: {item.customization.size}</p>}
-                              {item.customization.color && <p>Color: {item.customization.color}</p>}
-                              {item.customization.notes && <p>Notes: {item.customization.notes}</p>}
-                            </div>
-                          )}
+                        <div className="flex-1 flex items-center gap-4">
+                          {/* Images */}
+                          <div className="flex gap-2">
+                            {item.product?.images?.front && (
+                              <div
+                                onClick={() => openModal(item.product.images.front)}
+                                className="w-16 h-16 relative rounded-lg overflow-hidden border hover:scale-105 transition-transform cursor-pointer"
+                              >
+                                <Image
+                                  src={item.product.images.front}
+                                  alt={item.product.name + " front"}
+                                  fill
+                                  className="object-cover"
+                                />
+                              </div>
+                            )}
+                            {item.product?.images?.back && (
+                              <div
+                                onClick={() => openModal(item.product.images.back)}
+                                className="w-16 h-16 relative rounded-lg overflow-hidden border hover:scale-105 transition-transform cursor-pointer"
+                              >
+                                <Image
+                                  src={item.product.images.back}
+                                  alt={item.product.name + " back"}
+                                  fill
+                                  className="object-cover"
+                                />
+                              </div>
+                            )}
+                          </div>
+
+                          <div>
+                            <p className="font-medium">{item.product?.name || "Product"}</p>
+                            <p className="text-muted-foreground">Quantity: {item.quantity}</p>
+                            {item.customization && (
+                              <div className="text-xs text-muted-foreground mt-1">
+                                {item.customization.text && <p>Text: {item.customization.text}</p>}
+                                {item.customization.size && <p>Size: {item.customization.size}</p>}
+                                {item.customization.color && <p>Color: {item.customization.color}</p>}
+                                {item.customization.notes && <p>Notes: {item.customization.notes}</p>}
+                              </div>
+                            )}
+                          </div>
                         </div>
                         <span className="font-medium">${(item.price * item.quantity).toFixed(2)}</span>
                       </div>
@@ -119,6 +166,7 @@ export default function AdminOrders({ onUpdate }) {
                   </div>
                 </div>
 
+                {/* Shipping Address */}
                 <div>
                   <h4 className="font-semibold mb-2">Shipping Address</h4>
                   <div className="bg-muted p-3 rounded-lg text-sm">
@@ -132,6 +180,7 @@ export default function AdminOrders({ onUpdate }) {
                   </div>
                 </div>
 
+                {/* Notes */}
                 {order.notes && (
                   <div>
                     <h4 className="font-semibold mb-2">Order Notes</h4>
@@ -139,6 +188,7 @@ export default function AdminOrders({ onUpdate }) {
                   </div>
                 )}
 
+                {/* Update Status & Total */}
                 <div className="flex items-center justify-between pt-4 border-t">
                   <div>
                     <h4 className="font-semibold mb-2">Update Status</h4>
@@ -165,6 +215,30 @@ export default function AdminOrders({ onUpdate }) {
             )}
           </Card>
         ))
+      )}
+
+      {/* Modal */}
+      {isModalOpen && (
+        <div
+          className="fixed inset-0 bg-black/70 flex items-center justify-center z-50"
+          onClick={closeModal}
+        >
+          <div className="relative max-w-3xl w-full mx-4">
+            <button
+              onClick={closeModal}
+              className="absolute top-2 right-2 text-white bg-black/50 rounded-full p-1 hover:bg-black/70 transition"
+            >
+              ✕
+            </button>
+            <Image
+              src={modalImage}
+              alt="Product Full View"
+              width={800}
+              height={800}
+              className="object-contain rounded-lg"
+            />
+          </div>
+        </div>
       )}
     </div>
   )
